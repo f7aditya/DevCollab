@@ -1,7 +1,8 @@
 // @ts-nocheck
-import { create } from 'zustand';
-import Cookies from 'js-cookie';
-import { api } from '@/lib/api';
+import { create } from "zustand";
+import Cookies from "js-cookie";
+import { api } from "@/lib/api";
+import { refreshProjectSocketAuth } from "@/lib/projectSocket";
 
 interface User {
   _id: string;
@@ -27,7 +28,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
 
   login: (token: string, user: User) => {
-    Cookies.set('token', token, { expires: 7 }); // 7 days
+    Cookies.set("token", token, { expires: 7 }); // 7 days
+    refreshProjectSocketAuth();
     set({ user, isAuthenticated: true, isLoading: false });
   },
 
@@ -36,26 +38,32 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: () => {
-    Cookies.remove('token');
+    Cookies.remove("token");
+    refreshProjectSocketAuth();
     set({ user: null, isAuthenticated: false, isLoading: false });
   },
 
   checkAuth: async () => {
-    const token = Cookies.get('token');
+    const token = Cookies.get("token");
     if (!token) {
       set({ user: null, isAuthenticated: false, isLoading: false });
       return;
     }
 
     try {
-      const response = await api.get('/users/me');
+      const response = await api.get("/users/me");
       if (response.success && response.data?.user) {
-        set({ user: response.data.user, isAuthenticated: true, isLoading: false });
+        set({
+          user: response.data.user,
+          isAuthenticated: true,
+          isLoading: false,
+        });
       } else {
-        throw new Error('Invalid response format');
+        throw new Error("Invalid response format");
       }
     } catch (error) {
-      Cookies.remove('token');
+      Cookies.remove("token");
+      refreshProjectSocketAuth();
       set({ user: null, isAuthenticated: false, isLoading: false });
     }
   },

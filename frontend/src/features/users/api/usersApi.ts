@@ -9,8 +9,6 @@ export interface UserProfile {
   bio?: string;
   skills: string[];
   status: string;
-  githubUsername?: string;
-  githubId?: string;
 }
 
 export const getProfile = async (): Promise<UserProfile> => {
@@ -18,7 +16,9 @@ export const getProfile = async (): Promise<UserProfile> => {
   return response.data.user;
 };
 
-export const updateProfile = async (data: Partial<UserProfile>): Promise<UserProfile> => {
+export const updateProfile = async (
+  data: Partial<UserProfile>,
+): Promise<UserProfile> => {
   const response = await api.patch(`/users/me`, data);
   return response.data.user;
 };

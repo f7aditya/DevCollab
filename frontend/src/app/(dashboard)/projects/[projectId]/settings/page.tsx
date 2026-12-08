@@ -8,31 +8,50 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getProjectById } from "@/features/projects/api/getProjectById";
 import { updateProject } from "@/features/projects/api/updateProject";
 import { deleteProject } from "@/features/projects/api/deleteProject";
-import { leaveProject, transferOwnership, getMembers } from "@/features/members/api/membersApi";
+import {
+  leaveProject,
+  transferOwnership,
+  getMembers,
+} from "@/features/members/api/membersApi";
 import { useAuthStore } from "@/store/authStore";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
-import { LogOut, ArrowRightLeft, Github } from "lucide-react";
-import { RepoPickerModal } from "@/features/github/components/RepoPickerModal";
-import { useProjectGithubActivity } from "@/features/github/hooks/useGithubActivity";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { LogOut, ArrowRightLeft } from "lucide-react";
 
-export default function ProjectSettingsPage({ params }: { params: { projectId: string } }) {
+export default function ProjectSettingsPage({
+  params,
+}: {
+  params: { projectId: string };
+}) {
   const { projectId } = React.use(params) as any;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const [formData, setFormData] = useState({ name: "", description: "" });
-  
+
   // Dialog states
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [newOwnerId, setNewOwnerId] = useState("");
-  const [isRepoPickerOpen, setIsRepoPickerOpen] = useState(false);
 
   const { data: project, isLoading } = useQuery({
     queryKey: ["project", projectId],
@@ -50,7 +69,7 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
     }
   }, [project]);
 
-  const currentUserRole = members.find(m => m.user?._id === user?._id)?.role;
+  const currentUserRole = members.find((m) => m.user?._id === user?._id)?.role;
   const isOwner = currentUserRole === "OWNER";
   const isMember = !!currentUserRole;
 
@@ -62,7 +81,7 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
     },
     onError: (error: any) => {
       alert(error?.response?.data?.message || "Failed to update project");
-    }
+    },
   });
 
   const deleteMutation = useMutation({
@@ -73,7 +92,7 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
     },
     onError: (error: any) => {
       alert(error?.response?.data?.message || "Failed to delete project");
-    }
+    },
   });
 
   const leaveMutation = useMutation({
@@ -84,19 +103,21 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
     },
     onError: (error: any) => {
       alert(error?.response?.data?.message || "Failed to leave project");
-    }
+    },
   });
 
   const transferMutation = useMutation({
     mutationFn: () => transferOwnership(projectId, newOwnerId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["projectMembers", projectId] });
+      queryClient.invalidateQueries({
+        queryKey: ["projectMembers", projectId],
+      });
       setIsTransferOpen(false);
       setNewOwnerId("");
     },
     onError: (error: any) => {
       alert(error?.response?.data?.message || "Failed to transfer ownership");
-    }
+    },
   });
 
   const handleUpdate = (e: React.FormEvent) => {
@@ -111,66 +132,63 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
       <Card>
         <CardHeader>
           <CardTitle>General Settings</CardTitle>
-          <CardDescription>Update your project details and description.</CardDescription>
+          <CardDescription>
+            Update your project details and description.
+          </CardDescription>
         </CardHeader>
         <form onSubmit={handleUpdate}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Project Name</label>
-              <Input 
-                value={formData.name} 
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              <Input
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
                 required
                 disabled={!isOwner && currentUserRole !== "ADMIN"}
               />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">Description</label>
-              <Textarea 
-                value={formData.description} 
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              <Textarea
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
                 required
                 disabled={!isOwner && currentUserRole !== "ADMIN"}
               />
             </div>
           </CardContent>
           <CardFooter className="border-t border-border pt-6 mt-6 flex justify-end">
-            <Button type="submit" disabled={updateMutation.isPending || (!isOwner && currentUserRole !== "ADMIN")}>
+            <Button
+              type="submit"
+              disabled={
+                updateMutation.isPending ||
+                (!isOwner && currentUserRole !== "ADMIN")
+              }
+            >
               {updateMutation.isPending ? "Saving..." : "Save Changes"}
             </Button>
           </CardFooter>
         </form>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>GitHub Integration</CardTitle>
-          <CardDescription>Link a GitHub repository to automatically sync PRs and issues.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between p-4 border rounded-lg bg-surface">
-            <div className="flex items-center gap-3">
-              <Github className="h-6 w-6" />
-              <div>
-                <h4 className="font-medium">Repository Sync</h4>
-                <p className="text-sm text-muted-foreground">Manage your connected repository</p>
-              </div>
-            </div>
-            <Button onClick={() => setIsRepoPickerOpen(true)} disabled={!isOwner && currentUserRole !== "ADMIN"}>
-              Link Repository
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
       {!isOwner && isMember && (
         <Card>
           <CardHeader>
             <CardTitle>Leave Project</CardTitle>
-            <CardDescription>Revoke your own access to this project.</CardDescription>
+            <CardDescription>
+              Revoke your own access to this project.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="text-danger hover:text-danger hover:bg-danger/10" onClick={() => setIsLeaveOpen(true)}>
+            <Button
+              variant="outline"
+              className="text-danger hover:text-danger hover:bg-danger/10"
+              onClick={() => setIsLeaveOpen(true)}
+            >
               <LogOut className="h-4 w-4 mr-2" />
               Leave Project
             </Button>
@@ -182,13 +200,17 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
         <Card className="border-danger/20">
           <CardHeader>
             <CardTitle className="text-danger">Danger Zone</CardTitle>
-            <CardDescription>Destructive actions that cannot be easily undone.</CardDescription>
+            <CardDescription>
+              Destructive actions that cannot be easily undone.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h4 className="font-medium">Transfer Ownership</h4>
-                <p className="text-sm text-muted-foreground">Transfer this project to another member.</p>
+                <p className="text-sm text-muted-foreground">
+                  Transfer this project to another member.
+                </p>
               </div>
               <Button variant="outline" onClick={() => setIsTransferOpen(true)}>
                 <ArrowRightLeft className="h-4 w-4 mr-2" />
@@ -198,9 +220,14 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border">
               <div>
                 <h4 className="font-medium text-danger">Delete Project</h4>
-                <p className="text-sm text-muted-foreground">Permanently delete this project and all data.</p>
+                <p className="text-sm text-muted-foreground">
+                  Permanently delete this project and all data.
+                </p>
               </div>
-              <Button variant="destructive" onClick={() => setIsDeleteOpen(true)}>
+              <Button
+                variant="destructive"
+                onClick={() => setIsDeleteOpen(true)}
+              >
                 Delete Project
               </Button>
             </div>
@@ -213,12 +240,19 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
         <DialogHeader>
           <DialogTitle>Leave Project</DialogTitle>
           <DialogDescription>
-            Are you sure you want to leave <strong>{project?.name}</strong>? You will lose all access immediately and need to be re-invited.
+            Are you sure you want to leave <strong>{project?.name}</strong>? You
+            will lose all access immediately and need to be re-invited.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setIsLeaveOpen(false)}>Cancel</Button>
-          <Button variant="destructive" onClick={() => leaveMutation.mutate()} disabled={leaveMutation.isPending}>
+          <Button variant="ghost" onClick={() => setIsLeaveOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => leaveMutation.mutate()}
+            disabled={leaveMutation.isPending}
+          >
             {leaveMutation.isPending ? "Leaving..." : "Leave Project"}
           </Button>
         </DialogFooter>
@@ -234,23 +268,35 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
           </DialogDescription>
         </DialogHeader>
         <div className="mt-4 space-y-4">
-          <Select value={newOwnerId} onChange={(e) => setNewOwnerId(e.target.value)}>
-            <option value="" disabled>Select new owner...</option>
-            {members.filter(m => m.user._id !== user?._id).map((member) => (
-              <option key={member.user._id} value={member.user._id}>
-                {member.user.firstName} {member.user.lastName} ({member.user.email})
-              </option>
-            ))}
+          <Select
+            value={newOwnerId}
+            onChange={(e) => setNewOwnerId(e.target.value)}
+          >
+            <option value="" disabled>
+              Select new owner...
+            </option>
+            {members
+              .filter((m) => m.user._id !== user?._id)
+              .map((member) => (
+                <option key={member.user._id} value={member.user._id}>
+                  {member.user.firstName} {member.user.lastName} (
+                  {member.user.email})
+                </option>
+              ))}
           </Select>
         </div>
         <DialogFooter className="mt-6">
-          <Button variant="ghost" onClick={() => setIsTransferOpen(false)}>Cancel</Button>
-          <Button 
-            variant="destructive" 
-            onClick={() => transferMutation.mutate()} 
+          <Button variant="ghost" onClick={() => setIsTransferOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => transferMutation.mutate()}
             disabled={!newOwnerId || transferMutation.isPending}
           >
-            {transferMutation.isPending ? "Transferring..." : "Transfer Ownership"}
+            {transferMutation.isPending
+              ? "Transferring..."
+              : "Transfer Ownership"}
           </Button>
         </DialogFooter>
         <DialogClose onClick={() => setIsTransferOpen(false)} />
@@ -261,14 +307,17 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
         <DialogHeader>
           <DialogTitle>Are you absolutely sure?</DialogTitle>
           <DialogDescription>
-            This action cannot be undone. This will permanently delete the <strong>{project?.name}</strong> project, 
-            along with all tasks, messages, and associated data.
+            This action cannot be undone. This will permanently delete the{" "}
+            <strong>{project?.name}</strong> project, along with all tasks,
+            messages, and associated data.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setIsDeleteOpen(false)}>Cancel</Button>
-          <Button 
-            variant="destructive" 
+          <Button variant="ghost" onClick={() => setIsDeleteOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
             onClick={() => deleteMutation.mutate()}
             disabled={deleteMutation.isPending}
           >
@@ -277,14 +326,6 @@ export default function ProjectSettingsPage({ params }: { params: { projectId: s
         </DialogFooter>
         <DialogClose onClick={() => setIsDeleteOpen(false)} />
       </Dialog>
-
-      {isRepoPickerOpen && (
-        <RepoPickerModal
-          projectId={projectId}
-          onClose={() => setIsRepoPickerOpen(false)}
-          onSuccess={() => setIsRepoPickerOpen(false)}
-        />
-      )}
     </div>
   );
 }

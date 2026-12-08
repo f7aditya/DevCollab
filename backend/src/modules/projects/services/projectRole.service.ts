@@ -5,7 +5,6 @@ import { InviteMemberInput, UpdateRoleInput } from "../dtos/projectRole.schema";
 import { ProjectRepository } from "../repositories/project.repository";
 import { User } from "../../auth/models/User";
 import mongoose from "mongoose";
-import { GithubService } from "./github.service";
 import {
   evictProjectMemberSockets,
   syncProjectMemberRole,
@@ -59,30 +58,6 @@ export const ProjectRoleService = {
       targetUserId,
       data.role,
     );
-
-    // Auto-invite to GitHub repository if configured
-    try {
-      if (project.links?.github) {
-        const repoDetails = GithubService.parseRepoUrl(project.links.github);
-        if (repoDetails) {
-          const owner = await User.findById(project.ownerId).select(
-            "+githubAccessToken",
-          );
-          const invitedUser = await User.findById(targetUserId);
-
-          if (owner?.githubAccessToken && invitedUser?.githubUsername) {
-            await GithubService.inviteCollaborator(
-              owner.githubAccessToken,
-              repoDetails.owner,
-              repoDetails.repo,
-              invitedUser.githubUsername,
-            );
-          }
-        }
-      }
-    } catch (err) {
-      console.error("Failed to trigger GitHub auto-invite", err);
-    }
 
     return createdRole;
   },

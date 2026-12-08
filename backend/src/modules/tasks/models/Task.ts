@@ -1,10 +1,15 @@
-import mongoose, { Document, Schema } from 'mongoose';
+import mongoose, { Document, Schema } from "mongoose";
 
-export const TASK_STATUS = ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'] as const;
-export type TaskStatus = typeof TASK_STATUS[number];
+export const TASK_STATUS = [
+  "TODO",
+  "IN_PROGRESS",
+  "IN_REVIEW",
+  "DONE",
+] as const;
+export type TaskStatus = (typeof TASK_STATUS)[number];
 
-export const TASK_PRIORITY = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const;
-export type TaskPriority = typeof TASK_PRIORITY[number];
+export const TASK_PRIORITY = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
+export type TaskPriority = (typeof TASK_PRIORITY)[number];
 
 export interface ITask extends Document {
   projectId: mongoose.Types.ObjectId;
@@ -23,57 +28,59 @@ export interface ITask extends Document {
 
 const taskSchema = new Schema<ITask>(
   {
-    projectId: { 
-      type: Schema.Types.ObjectId, 
-      ref: 'Project', 
+    projectId: {
+      type: Schema.Types.ObjectId,
+      ref: "Project",
       required: true,
-      index: true
     },
-    title: { 
-      type: String, 
-      required: true, 
-      trim: true, 
-      minlength: 2, 
-      maxlength: 150 
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 2,
+      maxlength: 150,
     },
-    description: { 
-      type: String, 
+    description: {
+      type: String,
       trim: true,
       maxlength: 3000,
-      default: ''
+      default: "",
     },
-    status: { 
-      type: String, 
-      enum: Object.values(TASK_STATUS), 
-      default: 'TODO' 
+    status: {
+      type: String,
+      enum: Object.values(TASK_STATUS),
+      default: "TODO",
     },
-    priority: { 
-      type: String, 
-      enum: Object.values(TASK_PRIORITY), 
-      default: 'MEDIUM' 
+    priority: {
+      type: String,
+      enum: Object.values(TASK_PRIORITY),
+      default: "MEDIUM",
     },
-    reporterId: { 
-      type: Schema.Types.ObjectId, 
-      ref: 'User', 
-      required: true 
+    reporterId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
-    assigneeId: { 
-      type: Schema.Types.ObjectId, 
-      ref: 'User' 
+    assigneeId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
     },
     tags: {
       type: [{ type: String, trim: true, maxlength: 30 }],
-      validate: [(val: string[]) => val.length <= 10, 'Tasks can have a maximum of 10 tags']
+      validate: [
+        (val: string[]) => val.length <= 10,
+        "Tasks can have a maximum of 10 tags",
+      ],
     },
-    dueDate: { 
-      type: Date 
+    dueDate: {
+      type: Date,
     },
     order: {
       type: Number,
-      default: 0
-    }
+      default: 0,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Compound index to quickly fetch a project's tasks filtered by status (crucial for Kanban boards)
@@ -85,4 +92,4 @@ taskSchema.index({ assigneeId: 1 });
 taskSchema.index({ status: 1 });
 taskSchema.index({ dueDate: 1 });
 
-export const Task = mongoose.model<ITask>('Task', taskSchema);
+export const Task = mongoose.model<ITask>("Task", taskSchema);
